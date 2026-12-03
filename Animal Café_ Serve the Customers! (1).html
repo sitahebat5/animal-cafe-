@@ -1,0 +1,321 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Animal Café: Serve the Customers!</title>
+  <style>
+    /* ---------- Page layout ---------- */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: "Comic Sans MS", "Trebuchet MS", sans-serif;
+      background: #d7b899;               /* light brown */
+      color: #5a3b28;                    /* dark brown text */
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
+    }
+
+    .game {
+      background: #fff6e6;               /* cream */
+      width: 100%;
+      max-width: 480px;
+      border: 6px solid #a9745a;
+      border-radius: 24px;
+      padding: 24px;
+      text-align: center;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+
+    h1 { font-size: 1.7rem; margin-bottom: 12px; }
+    h2 { font-size: 1.4rem; margin-bottom: 8px; }
+    p  { line-height: 1.5; margin-bottom: 12px; }
+
+    .big-emoji { font-size: 5.5rem; line-height: 1.3; }
+
+    /* Elements with this class are not shown */
+    .hidden { display: none !important; }
+
+    /* ---------- Game screen ---------- */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      background: #ffe0b2;
+      border-radius: 12px;
+      padding: 10px 14px;
+      margin-bottom: 12px;
+      font-weight: bold;
+    }
+
+    .order {
+      background: #ffd9e1;               /* pastel pink */
+      border-radius: 16px;
+      padding: 12px;
+      margin-bottom: 16px;
+      font-size: 1.15rem;
+      font-weight: bold;
+    }
+
+    .food-options {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    /* ---------- Buttons ---------- */
+    button {
+      font-family: inherit;
+      font-weight: bold;
+      color: #5a3b28;
+      cursor: pointer;
+      border-radius: 14px;
+    }
+
+    .main-button {
+      background: #b5e3c4;               /* pastel green */
+      border: 3px solid #6fae85;
+      font-size: 1.15rem;
+      padding: 12px 28px;
+    }
+
+    .food-button {
+      flex: 1;
+      background: #ffffff;
+      border: 3px solid #d7b899;
+      font-size: 1.05rem;
+      padding: 12px 4px;
+    }
+
+    .food-button span {
+      display: block;
+      font-size: 2.5rem;
+    }
+
+    button:hover:not(:disabled) { transform: translateY(-2px); filter: brightness(0.97); }
+
+    button:disabled {
+      cursor: default;
+      opacity: 0.55;
+    }
+
+    /* Colors that show the result of the chosen food */
+    .food-button.correct { background: #c8f0d0; border-color: #4f9d69; opacity: 1; }
+    .food-button.wrong   { background: #ffc9c2; border-color: #d4675a; opacity: 1; }
+
+    .message {
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 14px;
+      font-weight: bold;
+    }
+
+    .message.correct { background: #c8f0d0; }
+    .message.wrong   { background: #ffc9c2; }
+
+    .final-score {
+      font-size: 2rem;
+      font-weight: bold;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+
+  <main class="game">
+
+    <!-- Screen 1: Welcome -->
+    <section id="welcome-screen">
+      <div class="big-emoji">☕🍰🍞</div>
+      <h1>Animal Café: Serve the Customers!</h1>
+      <p>You are the waiter! Give each animal customer the food they order. You get 1 point for every correct order.</p>
+      <button class="main-button" id="start-button">Start Game</button>
+    </section>
+
+    <!-- Screen 2: Gameplay -->
+    <section id="game-screen" class="hidden">
+      <div class="top-bar">
+        <span id="customer-count"></span>
+        <span>⭐ Score: <span id="score">0</span></span>
+      </div>
+
+      <div class="big-emoji" id="customer-emoji"></div>
+      <h2 id="customer-name"></h2>
+      <div class="order" id="customer-order"></div>
+
+      <div class="food-options">
+        <button class="food-button" data-food="Bread"><span>🍞</span>Bread</button>
+        <button class="food-button" data-food="Coffee"><span>☕</span>Coffee</button>
+        <button class="food-button" data-food="Cake"><span>🍰</span>Cake</button>
+      </div>
+
+      <div class="message hidden" id="message" aria-live="polite"></div>
+      <button class="main-button hidden" id="next-button">Next Customer</button>
+    </section>
+
+    <!-- Screen 3: Final result -->
+    <section id="end-screen" class="hidden">
+      <div class="big-emoji" id="end-emoji"></div>
+      <h1>All Customers Served!</h1>
+      <div class="final-score" id="final-score"></div>
+      <p id="final-message"></p>
+      <button class="main-button" id="play-again-button">Play Again</button>
+    </section>
+
+  </main>
+
+  <script>
+    // ---------- Game data ----------
+    // An array holding the three customers, in the order they appear
+    const customers = [
+      { name: "Tiger", emoji: "🐯", order: "Bread" },
+      { name: "Fox",   emoji: "🦊", order: "Coffee" },
+      { name: "Panda", emoji: "🐼", order: "Cake" }
+    ];
+
+    // ---------- Game variables ----------
+    let currentIndex = 0;     // which customer is being served (0, 1, or 2)
+    let score = 0;            // number of correct orders
+    let hasAnswered = false;  // stops a second answer for the same customer
+
+    // ---------- HTML elements ----------
+    const welcomeScreen = document.getElementById("welcome-screen");
+    const gameScreen = document.getElementById("game-screen");
+    const endScreen = document.getElementById("end-screen");
+    const foodButtons = document.querySelectorAll(".food-button");
+    const message = document.getElementById("message");
+    const nextButton = document.getElementById("next-button");
+
+    // ---------- Functions ----------
+
+    // Show one screen and hide the other two
+    function showScreen(screen) {
+      welcomeScreen.classList.add("hidden");
+      gameScreen.classList.add("hidden");
+      endScreen.classList.add("hidden");
+      screen.classList.remove("hidden");
+    }
+
+    // Reset everything and begin a new game
+    function startGame() {
+      currentIndex = 0;
+      score = 0;
+      document.getElementById("score").textContent = score;
+      showScreen(gameScreen);
+      showCustomer();
+    }
+
+    // Display the current customer and get the buttons ready
+    function showCustomer() {
+      const customer = customers[currentIndex];
+      hasAnswered = false;
+
+      document.getElementById("customer-count").textContent =
+        "Customer " + (currentIndex + 1) + " of " + customers.length;
+      document.getElementById("customer-emoji").textContent = customer.emoji;
+      document.getElementById("customer-name").textContent = customer.name;
+      document.getElementById("customer-order").textContent =
+        "“I would like some " + customer.order + ", please!”";
+
+      // Turn the food buttons back on and remove old colors
+      foodButtons.forEach(function (button) {
+        button.disabled = false;
+        button.classList.remove("correct", "wrong");
+      });
+
+      message.className = "message hidden";
+      nextButton.classList.add("hidden");
+    }
+
+    // Check the food that the player clicked
+    function checkAnswer(button) {
+      if (hasAnswered) {
+        return;               // already answered, so do nothing
+      }
+      hasAnswered = true;
+
+      const chosenFood = button.dataset.food;
+      const correctFood = customers[currentIndex].order;
+
+      if (chosenFood === correctFood) {
+        score = score + 1;
+        message.textContent = "Correct Order! You earned 1 point!";
+        message.className = "message correct";
+        button.classList.add("correct");
+      } else {
+        message.textContent = "Wrong Order! Try the next customer.";
+        message.className = "message wrong";
+        button.classList.add("wrong");
+      }
+
+      document.getElementById("score").textContent = score;
+
+      // Lock all food buttons
+      foodButtons.forEach(function (foodButton) {
+        foodButton.disabled = true;
+      });
+
+      nextButton.classList.remove("hidden");
+    }
+
+    // Move to the next customer, or end the game after the third one
+    function nextCustomer() {
+      if (!hasAnswered) {
+        return;               // the player must answer first
+      }
+      currentIndex = currentIndex + 1;
+
+      if (currentIndex < customers.length) {
+        showCustomer();
+      } else {
+        hasAnswered = false;
+        showResult();
+      }
+    }
+
+    // Display the final score and message
+    function showResult() {
+      let finalMessage;
+      let endEmoji;
+
+      if (score === 3) {
+        finalMessage = "Excellent! You are a great café waiter!";
+        endEmoji = "🏆";
+      } else if (score === 2) {
+        finalMessage = "Good job! You served most customers correctly!";
+        endEmoji = "😊";
+      } else {
+        finalMessage = "Keep practicing! You can do better!";
+        endEmoji = "💪";
+      }
+
+      document.getElementById("end-emoji").textContent = endEmoji;
+      document.getElementById("final-score").textContent =
+        "Final Score: " + score + " / " + customers.length;
+      document.getElementById("final-message").textContent = finalMessage;
+      showScreen(endScreen);
+    }
+
+    // ---------- Button clicks ----------
+    document.getElementById("start-button").addEventListener("click", startGame);
+    document.getElementById("play-again-button").addEventListener("click", startGame);
+    nextButton.addEventListener("click", nextCustomer);
+
+    foodButtons.forEach(function (button) {
+      button.addEventListener("click", function () {
+        checkAnswer(button);
+      });
+    });
+  </script>
+
+</body>
+</html>
+
+</body></html>
